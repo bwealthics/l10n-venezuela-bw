@@ -8,3 +8,8 @@ access_l10n_ve_payroll_provision_line_manager,l10n.ve.payroll.provision.line man
 access_l10n_ve_liquidacion_wizard,l10n.ve.liquidacion.wizard,model_l10n_ve_liquidacion_wizard,hr_payroll.group_hr_payroll_manager,1,1,1,1
 access_l10n_ve_declaraciones_wizard,l10n.ve.declaraciones.wizard,model_l10n_ve_declaraciones_wizard,hr_payroll.group_hr_payroll_user,1,1,1,1
 access_l10n_ve_arc_wizard,l10n.ve.arc.wizard,model_l10n_ve_arc_wizard,hr_payroll.group_hr_payroll_user,1,1,1,1
+access_l10n_ve_utilidades_wizard,l10n.ve.utilidades.wizard,model_l10n_ve_utilidades_wizard,hr_payroll.group_hr_payroll_user,1,1,1,1
+access_l10n_ve_utilidades_reparto_user,l10n.ve.utilidades.reparto user,model_l10n_ve_utilidades_reparto,hr_payroll.group_hr_payroll_user,1,0,0,0
+access_l10n_ve_utilidades_reparto_manager,l10n.ve.utilidades.reparto manager,model_l10n_ve_utilidades_reparto,hr_payroll.group_hr_payroll_manager,1,1,1,1
+access_l10n_ve_utilidades_reparto_line_user,l10n.ve.utilidades.reparto.line user,model_l10n_ve_utilidades_reparto_line,hr_payroll.group_hr_payroll_user,1,0,0,0
+access_l10n_ve_utilidades_reparto_line_manager,l10n.ve.utilidades.reparto.line manager,model_l10n_ve_utilidades_reparto_line,hr_payroll.group_hr_payroll_manager,1,1,1,1

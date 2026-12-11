@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 BWEALTHICS LLC -->
+<odoo>
+    <record id="utilidades_reparto_view_list" model="ir.ui.view">
+        <field name="name">l10n.ve.utilidades.reparto.list</field>
+        <field name="model">l10n.ve.utilidades.reparto</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="profit"/>
+                <field name="total" sum="Total"/>
+                <field name="to_pay" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="utilidades_reparto_view_form" model="ir.ui.view">
+        <field name="name">l10n.ve.utilidades.reparto.form</field>
+        <field name="model">l10n.ve.utilidades.reparto</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_compute" type="object" string="Calcular"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_post_provision" type="object"
+                            string="Ajustar provisión al 31-dic"
+                            invisible="state == 'cancel' or move_id or not line_ids"/>
+                    <button name="action_create_payslips" type="object"
+                            string="Crear recibos de ajuste"
+                            invisible="state != 'draft' or not line_ids"/>
+                    <button name="action_cancel" type="object" string="Cancelar"
+                            invisible="state == 'cancel'"/>
+                    <button name="action_draft" type="object" string="Volver a borrador"
+                            invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_payslips" type="object"
+                                class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not payslip_ids">
+                            <span>Recibos</span>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="state != 'draft'"/>
+                            <field name="year" readonly="state != 'draft'"/>
+                            <field name="profit" readonly="state != 'draft'"/>
+                            <field name="percentage" readonly="state != 'draft'"/>
+                            <field name="payment_date" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="share_pool"/>
+                            <field name="salary_total"/>
+                            <field name="factor"/>
+                            <field name="total"/>
+                            <field name="to_pay"/>
+                            <field name="move_id"/>
+                            <field name="payslip_ids" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Corresponde = participación en el % de los beneficios, con piso
+                        en los días de utilidades de la compañía y tope de 120 días,
+                        ambos por meses completos del ejercicio (arts. 131-132 LOTTT).
+                        Saldo a pagar = corresponde − anticipos ya pagados. Ajuste de
+                        provisión = corresponde − lo devengado en los recibos.
+                    </div>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="employee_id"/>
+                            <field name="months_worked"/>
+                            <field name="salary" sum="Total"/>
+                            <field name="daily"/>
+                            <field name="minimum"/>
+                            <field name="maximum"/>
+                            <field name="share" sum="Total"/>
+                            <field name="total" sum="Total"/>
+                            <field name="advance" sum="Total"/>
+                            <field name="to_pay" sum="Total"/>
+                            <field name="provisioned" sum="Total"/>
+                            <field name="provision_adjust" sum="Total"/>
+                            <field name="slip_id"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_utilidades_reparto" model="ir.actions.act_window">
+        <field name="name">Reparto de utilidades (15 %)</field>
+        <field name="res_model">l10n.ve.utilidades.reparto</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Reparto definitivo de utilidades del ejercicio</p>
+            <p>Con el beneficio líquido de la declaración de ISLR calcula lo que
+            corresponde a cada trabajador (15 %, mínimo y tope de 120 días),
+            descuenta el anticipo de diciembre y crea los recibos de ajuste.</p>
+        </field>
+    </record>
+</odoo>

@@ -23,6 +23,14 @@
               action="action_declaraciones_wizard"
               parent="menu_hr_payroll_ve"
               sequence="40"/>
+    <menuitem id="menu_utilidades_reparto"
+              action="action_utilidades_reparto"
+              parent="menu_hr_payroll_ve"
+              sequence="44"/>
+    <menuitem id="menu_utilidades_wizard"
+              action="action_utilidades_wizard"
+              parent="menu_hr_payroll_ve"
+              sequence="45"/>
     <menuitem id="menu_arc_wizard"
               action="action_arc_wizard"
               parent="menu_hr_payroll_ve"

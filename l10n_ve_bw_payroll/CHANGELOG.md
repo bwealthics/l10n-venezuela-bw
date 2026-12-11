@@ -4,6 +4,104 @@ Todas las modificaciones relevantes de este módulo. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado es
 el de Odoo: `19.0.MAJOR.MINOR.PATCH`, donde `19.0` es la serie de Odoo.
 
+## [19.0.6.0.0] - 2026-12-11
+
+### Añadido
+
+- **Beneficios sociales del art. 105 LOTTT** como tipos de Ajuste salarial
+  (Nómina > Ajustes salariales) con su regla en la estructura Regular:
+  Ayuda de Transporte (`VE_TRANSP_NS`), Útiles Escolares (`VE_UTILES_NS`),
+  Juguetes (`VE_JUGUETES_NS`), Ropa de Trabajo (`VE_ROPA_NS`) y Becas y
+  Capacitación (`VE_BECA_NS`). Mismo tratamiento que el Bono No Salarial:
+  suman al neto, no cotizan IVSS/RPE/FAOV ni integran salario normal,
+  INCES, prestaciones, vacaciones ni utilidades; gravan ISLR (dirección
+  conservadora) e integran la base CEPP cuando la compañía incluye lo no
+  salarial. Cuentas: 610204 (transporte, útiles, juguetes), 610202 (ropa)
+  y 610203 (becas); se crean si la compañía no las tiene.
+- **Moneda del sueldo base** en el contrato (`l10n_ve_wage_currency`):
+  moneda de la compañía (por defecto, sin cambios) o Bolívares, con el
+  monto en `l10n_ve_wage_ves`. En Bs el recibo convierte con su tasa BCV
+  congelada; provisiones, utilidades y declaraciones usan la tasa de su
+  fecha y fallan si no hay tasa. Solo contratos de sueldo fijo. El recibo
+  impreso muestra el sueldo pactado en Bs.
+
+### Corregido
+
+- El Ajuste salarial de **Anticipo de Sueldo** no se cerraba al pagar el
+  recibo: su tipo de input tenía el código `ANTICIPO` y la regla
+  `VE_ANTICIPO`, y el core registra el pago buscando la línea con el código
+  del input. El input pasa a `VE_ANTICIPO` (la regla y el histórico de
+  recibos no cambian; los ajustes existentes siguen vinculados por id).
+
+## [19.0.5.0.0] - 2026-12-08
+
+### Añadido
+
+- **Reparto de utilidades** (Nómina > Venezuela > Reparto de utilidades,
+  modelo `l10n.ve.utilidades.reparto`). Con el beneficio líquido del
+  ejercicio y el % a repartir (mínimo 15 %, art. 131 LOTTT) calcula por
+  trabajador la participación proporcional a su salario normal, con piso en
+  los días de utilidades de la compañía y tope de 120 días, ambos por meses
+  completos (art. 132). Descuenta los anticipos ya pagados en el ejercicio
+  y crea los recibos de ajuste en borrador. Opcional: asiento borrador al
+  31-dic que lleva 210601 al total del ejercicio (Dr 610403 / Cr 210601, o
+  al revés).
+- Input `UTIL_MONTO` en la estructura Utilidades: monto directo del ajuste
+  (lo carga el reparto). El recibo de utilidades lo identifica y muestra los
+  anticipos descontados.
+- **Finiquito con la misma base de utilidades** (con la provisión en cada
+  recibo activa): utilidades fraccionadas = promedio diario del salario
+  normal de los recibos del ejercicio × días × meses completos / 12, menos
+  lo ya pagado en el ejercicio. La regla nueva `VE_LIQ_UTIL_AJ` cierra la
+  provisión 210601 del trabajador: lleva a 610403 lo que faltaba provisionar
+  o libera el exceso. Sin la opción, el finiquito no cambia.
+- Las reglas que mueven 210601 (`VE_PROV_UTIL`, `VE_UTIL`, `VE_LIQ_UTIL`,
+  `VE_LIQ_UTIL_AJ`) llevan el contacto del trabajador en el apunte, para
+  llevar la provisión por trabajador.
+- Campo **Ejercicio de utilidades** (`l10n_ve_util_year`) en el recibo: el
+  ajuste pagado en enero o febrero se imputa al ejercicio anterior; el
+  promedio de `VE_UTIL` y los reportes usan ese ejercicio.
+
+## [19.0.4.8.0] - 2026-12-08
+
+### Añadido
+
+- **Recibo de Utilidades** (Imprimir en el recibo de la estructura
+  Utilidades): salario normal mes a mes, promedio, salario diario, días
+  pagados contra días que corresponden por meses completos, deducciones y
+  neto. Bs como monto principal (tasa BCV del pago) y la moneda de la
+  compañía como referencia; «Recibí conforme» con C.I., fecha y huella
+  (art. 106 LOTTT).
+- **Estado de Cuenta de Utilidades** por trabajador (Imprimir en la ficha
+  o desde el asistente): provisión de cada recibo con su tasa y acumulado,
+  cálculo del ejercicio, pagos y diferencia provisión − pagado.
+- **Resumen de Utilidades** del ejercicio (Nómina > Venezuela >
+  Utilidades): PDF y Excel con una fila por trabajador (meses, promedio,
+  diario, días sugeridos para `UTIL_D`, estimado, provisionado, pagado,
+  neto en Bs) y hoja de detalle por recibo. Excluye egresados salvo que se
+  pida.
+
+## [19.0.4.7.0] - 2026-12-08
+
+### Añadido
+
+- **Provisión de utilidades en cada recibo** (opción de compañía
+  `l10n_ve_util_accrual_payslip`, Ajustes > Nómina Venezuela, apagada por
+  defecto). La regla `VE_PROV_UTIL` de Nómina Regular devenga días de
+  utilidades / 360 sobre el salario normal del recibo (sueldo base, bono
+  nocturno, comisiones), muestra base y tasa en la línea y contabiliza
+  Dr 610403 / Cr 210601. No afecta el neto ni las bases de cotización. Lo
+  devengado en el ejercicio aproxima el pago del art. 131 LOTTT; el
+  residual contra el pago real se reclasifica al cierre.
+- El recibo PDF muestra las provisiones del patrono en un bloque aparte,
+  informativo, después del neto.
+
+### Cambiado
+
+- Con la opción activa, la corrida mensual de provisiones no devenga
+  utilidades (sigue con vacaciones, bono vacacional y prestaciones).
+- La post-migración re-mapea las cuentas (regla nueva en `RULE_ACCOUNTS`).
+
 ## [19.0.4.6.0] - 2026-10-25
 
 ### Añadido

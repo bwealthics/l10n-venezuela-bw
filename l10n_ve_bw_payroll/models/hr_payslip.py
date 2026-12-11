@@ -44,6 +44,21 @@ class HrPayslip(models.Model):
     l10n_ve_total_ves = fields.Float(
         string="Neto en Bs", digits=(16, 2),
         compute="_compute_l10n_ve_total_ves")
+    l10n_ve_util_year = fields.Integer(
+        string="Ejercicio de utilidades",
+        compute="_compute_l10n_ve_util_year", store=True, readonly=False,
+        help="Ejercicio económico al que corresponden las utilidades del "
+             "recibo. Por defecto el año del período; el ajuste definitivo "
+             "que se paga en enero o febrero (art. 131 LOTTT) pertenece al "
+             "ejercicio anterior.")
+
+    l10n_ve_struct_code = fields.Char(related="struct_id.code")
+
+    @api.depends("date_to")
+    def _compute_l10n_ve_util_year(self):
+        for slip in self:
+            if not slip.l10n_ve_util_year and slip.date_to:
+                slip.l10n_ve_util_year = slip.date_to.year
 
     @api.depends("date_to")
     def _compute_l10n_ve_payment_date(self):
@@ -164,9 +179,19 @@ class HrPayslip(models.Model):
     # anual usa 24 pagos semi-monthly). Quincenal → cargar la mitad del
     # sueldo mensual en el contrato.
 
+    def _ve_wage(self):
+        """Sueldo del contrato POR PERÍODO en la moneda de la compañía. Si
+        se pactó en Bs se convierte con la tasa congelada del recibo, la
+        misma que rige su contravalor en Bs."""
+        self.ensure_one()
+        version = self._ve_version()
+        if version.l10n_ve_wage_currency == "ves":
+            return version._l10n_ve_wage(ves_rate=self._ve_rate())
+        return version.wage or 0.0
+
     def _ve_monthly_wage(self):
         self.ensure_one()
-        return (self._ve_version().wage or 0.0) / self._ve_period_ratio()
+        return self._ve_wage() / self._ve_period_ratio()
 
     def _ve_period_days(self):
         """Días base del período (LOTTT: mes de 30 días, quincena de 15)."""
@@ -270,7 +295,7 @@ class HrPayslip(models.Model):
         # devengo son las horas trabajadas → se mantiene el motor.
         if self.wage_type == "hourly":
             return self._get_paid_amount()
-        return (self._ve_version().wage or 0.0) * self._ve_day_ratio()
+        return self._ve_wage() * self._ve_day_ratio()
 
     def _ve_daily_wage(self):
         """Salario diario LOTTT: sueldo MENSUAL / 30 (base de HE y feriados),
@@ -305,15 +330,18 @@ class HrPayslip(models.Model):
 
     def _ve_util_average_daily(self):
         """Promedio diario del salario normal del ejercicio (art. 131 LOTTT):
-        base del pago de utilidades. Agrupa los recibos regulares validados
-        del año calendario por mes; sin historial, el sueldo del contrato."""
+        base del pago de utilidades. Agrupa por mes los recibos regulares
+        validados del ejercicio del recibo (l10n_ve_util_year) hasta su fecha
+        o el cierre del ejercicio; sin historial, el sueldo del contrato."""
         self.ensure_one()
+        year = self.l10n_ve_util_year or self.date_to.year
+        year_end = self.date_to.replace(year=year, month=12, day=31)
         slips = self.env["hr.payslip"].search([
             ("employee_id", "=", self.employee_id.id),
             ("state", "in", ("validated", "paid")),
             ("struct_id.code", "=", "VEREG"),
-            ("date_from", ">=", self.date_to.replace(month=1, day=1)),
-            ("date_to", "<=", self.date_to),
+            ("date_from", ">=", year_end.replace(month=1, day=1)),
+            ("date_to", "<=", min(self.date_to, year_end)),
         ])
         if not slips:
             return self._ve_monthly_wage() / 30.0
@@ -324,6 +352,17 @@ class HrPayslip(models.Model):
                 line.total for line in slip.line_ids
                 if line.salary_rule_id.l10n_ve_in_salario_normal)
         return sum(months.values()) / len(months) / 30.0
+
+    def _ve_util_accrual_rate(self):
+        """% del salario normal del recibo que se devenga como utilidades:
+        días de la compañía / 360 (art. 131 LOTTT). Sumado sobre los recibos
+        del ejercicio da promedio diario × días × meses con recibo / 12:
+        aproxima el pago de VE_UTIL (el mes de ingreso incompleto queda
+        como residual, a reclasificar al cierre). 4 decimales: precisión
+        de la tasa de la línea del recibo."""
+        self.ensure_one()
+        days = self.company_id.l10n_ve_utilidades_days or 30
+        return round(days / 360.0 * 100.0, 4)
 
     def _ve_hourly_wage(self):
         # ponytail: jornada diurna estándar de 8 h (art. 173 LOTTT); si un

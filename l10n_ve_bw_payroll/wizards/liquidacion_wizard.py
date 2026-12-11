@@ -43,7 +43,19 @@ class L10nVeLiquidacionWizard(models.TransientModel):
              "MAYOR; los intereses van aparte).")
     vac_frac = fields.Monetary(compute="_compute_amounts", string="Vacaciones fraccionadas")
     bvac_frac = fields.Monetary(compute="_compute_amounts", string="Bono vacacional fraccionado")
-    util_frac = fields.Monetary(compute="_compute_amounts", string="Utilidades fraccionadas")
+    util_frac = fields.Monetary(
+        compute="_compute_amounts", string="Utilidades fraccionadas",
+        help="Con la provisión de utilidades en cada recibo (Ajustes): "
+             "promedio diario del salario normal de los recibos del "
+             "ejercicio × días de la compañía × meses completos / 12, menos "
+             "lo ya pagado de utilidades en el ejercicio. Sin ella, sobre la "
+             "base de prestaciones de la compañía.")
+    util_prov_adjust = fields.Monetary(
+        compute="_compute_amounts", string="Ajuste de provisión de utilidades",
+        help="Utilidades fraccionadas menos el saldo de la provisión 210601 "
+             "del trabajador: el recibo lo lleva a gasto 610403 (o lo libera "
+             "si sobra) para que 210601 quede en cero al egreso. Solo con la "
+             "provisión de utilidades en cada recibo.")
     compensacion = fields.Monetary(
         string="Compensación de pagos recibidos",
         help="Anticipos de liquidación o bonificación especial YA pagados al "
@@ -66,7 +78,8 @@ class L10nVeLiquidacionWizard(models.TransientModel):
         for wiz in self:
             wiz.update({f: 0.0 for f in (
                 "garantia", "intereses", "prest_trim", "retroactivo",
-                "prest_extra", "vac_frac", "bvac_frac", "util_frac", "total")})
+                "prest_extra", "vac_frac", "bvac_frac", "util_frac",
+                "util_prov_adjust", "total")})
             if not wiz.employee_id or not wiz.end_date:
                 continue
             start = Provision._employee_start_date(wiz.employee_id)
@@ -134,11 +147,41 @@ class L10nVeLiquidacionWizard(models.TransientModel):
             base = max(start, dt_date(wiz.end_date.year, 1, 1))
             d2 = relativedelta(wiz.end_date + relativedelta(days=1), base)
             months_worked = d2.years * 12 + d2.months
-            util_days = wiz.employee_id.company_id.l10n_ve_utilidades_days or 30
-            wiz.util_frac = util_days * months_worked / 12.0 * daily_normal
+            company = wiz.employee_id.company_id
+            util_days = company.l10n_ve_utilidades_days or 30
+            if company.l10n_ve_util_accrual_payslip:
+                # Misma base que VE_UTIL y que la provisión de cada recibo
+                # (art. 131: promedio del salario normal del ejercicio); lo
+                # pagado antes en el ejercicio (anticipos) se descuenta.
+                util = wiz.employee_id._l10n_ve_utilidades(
+                    wiz.end_date.year, wiz.end_date)
+                wiz.util_frac = max(
+                    util_days * months_worked / 12.0 * util["daily"]
+                    - util["paid"], 0.0)
+                wiz.util_prov_adjust = (
+                    wiz.util_frac - wiz._util_provision_balance())
+            else:
+                wiz.util_frac = util_days * months_worked / 12.0 * daily_normal
             wiz.total = (wiz.garantia + wiz.prest_trim + wiz.prest_extra
                          + wiz.intereses + wiz.vac_frac + wiz.bvac_frac
                          + wiz.util_frac - wiz.compensacion)
+
+    def _util_provision_balance(self):
+        """Saldo acreedor de 210601 del trabajador (asientos no cancelados
+        con su contacto): lo devengado en sus recibos menos lo ya pagado.
+        Incluye borradores: un recibo validado puede dejar su asiento sin
+        publicar según la configuración del diario de nómina."""
+        self.ensure_one()
+        partner = self.employee_id.work_contact_id
+        if not partner:
+            return 0.0
+        lines = self.env["account.move.line"].search([
+            ("company_id", "=", self.employee_id.company_id.id),
+            ("account_id.code", "=", "210601"),
+            ("partner_id", "=", partner.id),
+            ("parent_state", "in", ("draft", "posted")),
+        ])
+        return -sum(lines.mapped("balance"))
 
     def action_create_payslip(self):
         self.ensure_one()
@@ -195,6 +238,7 @@ class L10nVeLiquidacionWizard(models.TransientModel):
             "liq_vac": self.vac_frac,
             "liq_bvac": self.bvac_frac,
             "liq_util": self.util_frac,
+            "liq_util_aj": self.currency_id.round(self.util_prov_adjust),
             "liq_comp": self.compensacion,
         }
         slip = self.env["hr.payslip"].create({

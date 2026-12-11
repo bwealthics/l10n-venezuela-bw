@@ -27,6 +27,12 @@ RULE_ACCOUNTS = {
     "rule_ve_reg_feriado": ("610104", None),
     "rule_ve_reg_comis": ("610105", None),
     "rule_ve_reg_bono_ns": ("610105", None),
+    # Beneficios sociales del art. 105 LOTTT, a la cuenta de su finalidad.
+    "rule_ve_reg_transp_ns": ("610204", None),
+    "rule_ve_reg_utiles_ns": ("610204", None),
+    "rule_ve_reg_juguetes_ns": ("610204", None),
+    "rule_ve_reg_ropa_ns": ("610202", None),
+    "rule_ve_reg_beca_ns": ("610203", None),
     "rule_ve_reg_cesta": ("610201", "210502"),
     # SCS 523/2025: complemento no remunerativo del beneficio de alimentación
     # — mismo par contable que la cesta legal.
@@ -44,6 +50,8 @@ RULE_ACCOUNTS = {
     "rule_ve_reg_faov_pat": ("610302", "210504"),
     "rule_ve_reg_inces_pat": ("610304", "210506"),
     "rule_ve_reg_cepp_pat": ("610305", "210510"),
+    # Devengo de utilidades en el recibo (opción de compañía).
+    "rule_ve_reg_prov_util": ("610403", "210601"),
     # v2: el pago de utilidades consume la provisión (el gasto ya se devengó
     # mensualmente vía la corrida de provisiones).
     "rule_ve_util_util": ("210601", None),
@@ -76,6 +84,8 @@ RULE_ACCOUNTS = {
     "rule_ve_liq_vac": ("210602", None),
     "rule_ve_liq_bvac": ("210603", None),
     "rule_ve_liq_util": ("210601", None),
+    # Cierre de 210601 al egreso (provisión de utilidades en cada recibo).
+    "rule_ve_liq_util_aj": ("610403", "210601"),
     "rule_ve_liq_inces_util": ("210506", None),
     "rule_ve_liq_islr": ("210507", None),
     # Deducción negativa → el core ACREDITA la cuenta del slot débito: limpia
@@ -93,6 +103,11 @@ MISSING_ACCOUNTS = [
     ("610305", "Aporte Contribución Especial de Pensiones", "expense"),
     ("210510", "Contribución Especial de Pensiones por Pagar", "liability_current"),
     ("110202", "Cuentas por Cobrar Empleados", "asset_current"),
+    # Compañías sobre otro chart (cuentas VE creadas a mano) pueden no
+    # tenerlas: una regla sin cuenta sale del asiento en silencio.
+    ("610202", "Uniformes y Dotación de Personal", "expense"),
+    ("610203", "Adiestramiento y Capacitación", "expense"),
+    ("610204", "Otros Beneficios al Personal", "expense"),
 ]
 
 

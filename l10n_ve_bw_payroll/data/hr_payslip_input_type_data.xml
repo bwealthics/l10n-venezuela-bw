@@ -41,6 +41,45 @@
         <field name="country_id" ref="base.ve"/>
         <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
     </record>
+    <!-- Beneficios sociales no remunerativos (art. 105 LOTTT) cargables
+         como Ajuste salarial. El código del input es IGUAL al de su regla:
+         hr.payslip.write() registra el pago del ajuste buscando la línea
+         con el código del tipo de input (sin eso no cierra nunca). -->
+    <record id="input_type_transp_ns" model="hr.payslip.input.type">
+        <field name="name">Ayuda de Transporte (art. 105 LOTTT)</field>
+        <field name="code">VE_TRANSP_NS</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="available_in_attachments" eval="True"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
+    </record>
+    <record id="input_type_utiles_ns" model="hr.payslip.input.type">
+        <field name="name">Útiles Escolares (art. 105 LOTTT)</field>
+        <field name="code">VE_UTILES_NS</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="available_in_attachments" eval="True"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
+    </record>
+    <record id="input_type_juguetes_ns" model="hr.payslip.input.type">
+        <field name="name">Juguetes (art. 105 LOTTT)</field>
+        <field name="code">VE_JUGUETES_NS</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="available_in_attachments" eval="True"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
+    </record>
+    <record id="input_type_ropa_ns" model="hr.payslip.input.type">
+        <field name="name">Ropa de Trabajo (art. 105 LOTTT)</field>
+        <field name="code">VE_ROPA_NS</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="available_in_attachments" eval="True"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
+    </record>
+    <record id="input_type_beca_ns" model="hr.payslip.input.type">
+        <field name="name">Becas y Capacitación (art. 105 LOTTT)</field>
+        <field name="code">VE_BECA_NS</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="available_in_attachments" eval="True"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
+    </record>
     <!-- Complemento PUNTUAL del beneficio de alimentación (el recurrente va
          en el contrato: hr.version.l10n_ve_cesta_complement_usd). -->
     <record id="input_type_cesta_comp" model="hr.payslip.input.type">
@@ -57,10 +96,13 @@
     </record>
     <!-- Anticipo/adelanto de sueldo entregado fuera del recibo (débito en
          210501 al pagarlo): se recupera en el siguiente recibo vía Ajuste
-         salarial, que lo inyecta como input. -->
+         salarial, que lo inyecta como input. El código es el de la regla
+         (VE_ANTICIPO): hr.payslip.write registra el pago del ajuste
+         buscando la línea con el código del input; con ANTICIPO nunca lo
+         registraba y el ajuste no se cerraba. -->
     <record id="input_type_anticipo" model="hr.payslip.input.type">
         <field name="name">Anticipo de Sueldo</field>
-        <field name="code">ANTICIPO</field>
+        <field name="code">VE_ANTICIPO</field>
         <field name="country_id" ref="base.ve"/>
         <field name="available_in_attachments" eval="True"/>
         <field name="struct_ids" eval="[(4, ref('structure_ve_regular'))]"/>
@@ -69,6 +111,12 @@
         <field name="name">Días de Utilidades</field>
         <field name="code">UTIL_D</field>
         <field name="is_quantity" eval="True"/>
+        <field name="country_id" ref="base.ve"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_utilidades'))]"/>
+    </record>
+    <record id="input_type_util_monto" model="hr.payslip.input.type">
+        <field name="name">Monto de Utilidades (reparto art. 131)</field>
+        <field name="code">UTIL_MONTO</field>
         <field name="country_id" ref="base.ve"/>
         <field name="struct_ids" eval="[(4, ref('structure_ve_utilidades'))]"/>
     </record>
@@ -125,6 +173,12 @@
     <record id="input_type_liq_util" model="hr.payslip.input.type">
         <field name="name">Liquidación: Utilidades Fraccionadas</field>
         <field name="code">LIQ_UTIL</field>
+        <field name="country_id" ref="base.ve"/>
+        <field name="struct_ids" eval="[(4, ref('structure_ve_liquidacion'))]"/>
+    </record>
+    <record id="input_type_liq_util_aj" model="hr.payslip.input.type">
+        <field name="name">Liquidación: Ajuste de Provisión de Utilidades</field>
+        <field name="code">LIQ_UTIL_AJ</field>
         <field name="country_id" ref="base.ve"/>
         <field name="struct_ids" eval="[(4, ref('structure_ve_liquidacion'))]"/>
     </record>

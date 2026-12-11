@@ -229,7 +229,7 @@ class L10nVeDeclaracionesWizard(models.TransientModel):
                 emp.version_id.schedule_pay or "monthly", 1.0)
             monthly = max(
                 Provision._employee_monthly_normal(emp, self.date_to),
-                (emp.version_id.wage or 0.0) / ratio)
+                emp.version_id._l10n_ve_wage(date=self.date_to) / ratio)
             estados = []
             if start >= self.date_from:
                 estados.append("alta")

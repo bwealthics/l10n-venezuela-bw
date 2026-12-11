@@ -17,6 +17,11 @@ Localización de Nómina de Venezuela
 * Complemento de cestaticket y bonos no remunerativos (art. 105.2 LOTTT,
   SCS/TSJ N° 523 del 13-11-2025); compensación de pagos recibidos en el
   finiquito.
+* Beneficios sociales del art. 105 LOTTT como Ajustes salariales
+  (transporte, útiles escolares, juguetes, ropa de trabajo, becas y
+  capacitación): no cotizan, gravan ISLR.
+* Sueldo base pactado en la moneda de la compañía o en Bolívares
+  (convertido a la tasa BCV de la fecha de pago de cada recibo).
 * Tasas y montos legales como hr.rule.parameter versionados por fecha —
   ninguna tasa está en el código.
 * Bimoneda: el recibo calcula y contabiliza en la moneda de la compañía (USD)
@@ -24,9 +29,9 @@ Localización de Nómina de Venezuela
 * Recibo de pago art. 106 LOTTT (PDF bimonetario).
 * Cuentas contables del chart ve_bw mapeadas automáticamente (hook).
 
-Fuente normativa: Odoo/Localización VE/Nomina-VE-Requerimientos-2026.md (bóveda).
+Fuente normativa: ODOO_KB/Localización VE/Nomina-VE-Requerimientos-2026.md (bóveda).
 """,
-    "version": "19.0.4.6.0",
+    "version": "19.0.6.0.0",
     "license": "LGPL-3",
     "author": "BWEALTHICS LLC",
     "website": "https://www.bwealthics.com",
@@ -54,13 +59,16 @@ Fuente normativa: Odoo/Localización VE/Nomina-VE-Requerimientos-2026.md (bóved
         "views/hr_payslip_views.xml",
         "views/res_config_settings_views.xml",
         "views/payroll_provision_views.xml",
+        "views/utilidades_reparto_views.xml",
         "views/prestaciones_views.xml",
         "wizards/liquidacion_wizard_views.xml",
         "wizards/declaraciones_export_views.xml",
+        "wizards/utilidades_report_views.xml",
         "views/menus.xml",
         "reports/report_payslip_ve.xml",
         "reports/prestaciones_statement.xml",
         "reports/arc_employee_report.xml",
+        "reports/utilidades_reports.xml",
     ],
     "external_dependencies": {"python": ["xlsxwriter"]},
     "post_init_hook": "post_init_hook",

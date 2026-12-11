@@ -10,11 +10,19 @@
         <field name="category_id" ref="hr_payroll.BASIC"/>
         <field name="name">Utilidades</field>
         <field name="code">VE_UTIL</field>
+        <!-- Contacto del trabajador en la línea: el saldo de 210601 se
+             lleva por trabajador (finiquito, reparto). -->
+        <field name="employee_move_line" eval="True"/>
         <field name="sequence">1</field>
         <field name="condition_select">none</field>
         <field name="amount_select">code</field>
-        <field name="amount_python_compute">days = inputs['UTIL_D'].amount if 'UTIL_D' in inputs else payslip.company_id.l10n_ve_utilidades_days
-result = payslip._ve_util_average_daily() * days</field>
+        <!-- UTIL_MONTO: ajuste definitivo del reparto del 15 % (art. 131),
+             ya neto de anticipos; lo carga el reparto de utilidades. -->
+        <field name="amount_python_compute">if 'UTIL_MONTO' in inputs:
+    result = inputs['UTIL_MONTO'].amount
+else:
+    days = inputs['UTIL_D'].amount if 'UTIL_D' in inputs else payslip.company_id.l10n_ve_utilidades_days
+    result = payslip._ve_util_average_daily() * days</field>
         <field name="l10n_ve_salarial" eval="True"/>
         <field name="l10n_ve_in_islr_base" eval="True"/>
         <field name="l10n_ve_in_pension_base" eval="True"/>

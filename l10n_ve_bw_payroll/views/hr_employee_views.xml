@@ -11,6 +11,10 @@
                 <group name="l10n_ve_payroll" string="Venezuela"
                        invisible="country_code != 'VE'"
                        groups="hr_payroll.group_hr_payroll_user">
+                    <field name="l10n_ve_wage_currency"/>
+                    <field name="l10n_ve_wage_ves"
+                           invisible="l10n_ve_wage_currency != 'ves'"
+                           required="l10n_ve_wage_currency == 'ves'"/>
                     <field name="l10n_ve_ari_percentage"/>
                     <field name="l10n_ve_ivss_contributor"/>
                     <field name="l10n_ve_cesta_ticket"/>

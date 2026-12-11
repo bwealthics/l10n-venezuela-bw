@@ -4,7 +4,7 @@ Séptimo módulo de la suite `l10n_ve_bw_*` (Odoo 19 Enterprise). Nómina
 venezolana completa sobre `hr_payroll_account`.
 
 **Fuente normativa** (tasas, bases, topes, gacetas, fuentes verificadas):
-`Odoo/Localización VE/Nomina-VE-Requerimientos-2026.md` en la bóveda.
+`ODOO_KB/Localización VE/Nomina-VE-Requerimientos-2026.md` en la bóveda.
 
 ## Qué cubre (v1)
 
@@ -18,7 +18,10 @@ venezolana completa sobre `hr_payroll_account`.
 | CEPP 9% | `VE_CEPP_PAT` | **todo pago** + cesta, piso IMI USD | Forma 19 DPP |
 | Cesta ticket | `VE_CESTA` | USD 40/mes indexado | fuera del NET, categoría propia |
 | HE/bono nocturno/feriados/comisiones/bonos/embargos | inputs | — | `Otras entradas` del payslip |
-| Utilidades | estructura `VEUTIL` | días compañía o input `UTIL_D` | v1 debita gasto 610403; v2 debitará la provisión |
+| Utilidades | estructura `VEUTIL` | días compañía o input `UTIL_D` | el pago debita la provisión 210601 |
+| Provisión de utilidades | `VE_PROV_UTIL` (opción de compañía) | salario normal del recibo × días / 360 | Dr 610403 / Cr 210601 en cada recibo; apaga las utilidades de la corrida mensual |
+| Reparto de utilidades | Nómina > Venezuela > Reparto de utilidades | % de beneficios (mín. 15 %) × salario del ejercicio, piso días cía., tope 120 días | descuenta anticipos; recibos de ajuste con `UTIL_MONTO`; asiento borrador de ajuste de 210601 al 31-dic |
+| Reportes de utilidades | Recibo de Utilidades, Estado de Cuenta, Resumen (Nómina > Venezuela > Utilidades) | promedio del salario normal de los recibos del ejercicio | recibo para firma con Bs principal; resumen PDF/Excel con días sugeridos para `UTIL_D` |
 
 - **Bimoneda**: todo se calcula y contabiliza en la moneda de la compañía
   (USD); `l10n_ve_bcv_rate` (tasa BCV a la fecha de pago, congelada en el
@@ -166,6 +169,29 @@ cosa juzgada.
   (nuevas entradas en RULE_ACCOUNTS). `post_init_hook` ahora cubre también
   las compañías con chart ≠ `ve_bw` ya mapeadas a mano (p. ej. generic_coa,
   señal: regla básica con cuenta de débito) y crea 110202 si falta.
+
+## v6 — Beneficios del art. 105 LOTTT y sueldo en Bs
+
+- **Ajustes salariales no remunerativos** (Nómina > Ajustes salariales):
+  `VE_TRANSP_NS` transporte/traslado, `VE_UTILES_NS` útiles escolares,
+  `VE_JUGUETES_NS` juguetes, `VE_ROPA_NS` ropa de trabajo, `VE_BECA_NS`
+  becas y capacitación. El código del tipo de input es igual al de su regla:
+  así el core registra el pago y cierra el ajuste al pagar el recibo.
+  Tratamiento de `VE_BONO_NS`: suman al neto, fuera de IVSS/RPE/FAOV,
+  salario normal, INCES, prestaciones, vacaciones y utilidades; **gravan
+  ISLR** (dirección conservadora) y entran a la base CEPP según
+  `l10n_ve_cepp_include_nonsalarial`. Cuentas 610204 / 610202 / 610203
+  (se crean si faltan).
+- ⚠️ La no remuneratividad se sostiene con **política o cláusula** que la
+  declare conforme al art. 105 y defina el fin, y con **soportes** (ruta o
+  distancia, constancia de hijos en edad escolar o infantil, norma de
+  dotación, matrícula del curso). Un pago fijo, automático e indiscriminado
+  sin relación con la necesidad cae en la presunción salarial del art. 104.
+- **Sueldo base en Bs**: en el contrato, *Moneda del sueldo base* =
+  Bolívares y *Sueldo base en Bs* por período. Cada recibo lo convierte con
+  su tasa BCV congelada (corregible a mano); sin tasa, no calcula. El
+  salario estándar del core queda como referencia y no lo usa la nómina VE.
+  Solo contratos de sueldo fijo.
 
 ## Automatización de la carga de tasas
 

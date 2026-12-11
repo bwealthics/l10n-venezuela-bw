@@ -64,6 +64,19 @@ class TestProvisionsVe(PayslipVeCommon):
         self.assertAlmostEqual(garantia.amount, 281.25, delta=0.01)
         self.assertEqual(garantia.days, 15)
 
+    def test_provision_sin_utilidades_si_van_en_el_recibo(self):
+        # Utilidades devengadas en cada recibo: la corrida no las repite,
+        # pero sigue con vacaciones y bono vacacional.
+        self.company.l10n_ve_util_accrual_payslip = True
+        prov = self._provision("2026-06-01", "2026-06-30")
+        self.assertFalse(self._emp_lines(prov, "utilidades"))
+        self.assertAlmostEqual(
+            sum(self._emp_lines(prov, "vacaciones").mapped("amount")),
+            20.83, delta=0.01)
+        self.assertAlmostEqual(
+            sum(self._emp_lines(prov, "bono_vacacional").mapped("amount")),
+            20.83, delta=0.01)
+
     def test_provision_month_without_quarter(self):
         # Junio 2026: sin aniversario trimestral (04-15 pasado, 07-15 futuro)
         prov = self._provision("2026-06-01", "2026-06-30")

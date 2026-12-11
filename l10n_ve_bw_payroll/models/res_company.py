@@ -46,6 +46,17 @@ class ResCompany(models.Model):
         help="Días de utilidades por convención o política de la compañía "
              "(mínimo legal 30, máximo 120 — art. 131-132 LOTTT). Alimenta la "
              "alícuota del salario integral (FAOV, prestaciones).")
+    l10n_ve_util_accrual_payslip = fields.Boolean(
+        string="Provisionar utilidades en cada recibo",
+        help="Cada recibo de Nómina Regular devenga la alícuota de "
+             "utilidades (días de utilidades / 360) sobre el salario normal "
+             "del propio recibo (sueldo base, bono nocturno, comisiones) y "
+             "la contabiliza: gasto 610403 contra Provisión para Utilidades "
+             "210601. Lo provisionado en el ejercicio aproxima el pago del "
+             "art. 131 LOTTT; el residual contra el pago real se "
+             "reclasifica al cierre. Con la opción "
+             "activa la corrida mensual de provisiones deja de devengar "
+             "utilidades (no se duplica).")
 
     l10n_ve_benefits_base = fields.Selection(
         [("wage", "Sueldo del contrato"),

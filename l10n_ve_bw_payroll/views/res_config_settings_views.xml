@@ -39,6 +39,10 @@
                             <field name="l10n_ve_utilidades_days"/>
                         </div>
                         <div class="row">
+                            <label for="l10n_ve_util_accrual_payslip" class="col-lg-5 o_light_label"/>
+                            <field name="l10n_ve_util_accrual_payslip"/>
+                        </div>
+                        <div class="row">
                             <label for="l10n_ve_prestaciones_mode" class="col-lg-5 o_light_label"/>
                             <field name="l10n_ve_prestaciones_mode"/>
                         </div>

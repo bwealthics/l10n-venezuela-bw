@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 BWEALTHICS LLC -->
+<odoo>
+    <!-- ================= Recibo de pago de utilidades ================= -->
+    <record id="action_report_utilidades_receipt" model="ir.actions.report">
+        <field name="name">Recibo de Utilidades (Venezuela)</field>
+        <field name="model">hr.payslip</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">l10n_ve_bw_payroll.report_utilidades_receipt</field>
+        <field name="report_file">l10n_ve_bw_payroll.report_utilidades_receipt</field>
+        <field name="print_report_name">'Recibo de Utilidades - %s - %s' % (object.employee_id.name, object.date_to.year)</field>
+        <field name="binding_model_id" ref="hr_payroll.model_hr_payslip"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('hr_payroll.group_hr_payroll_user'))]"/>
+    </record>
+
+    <!-- Art. 106 LOTTT: el recibo especifica el cálculo. Las utilidades se
+         pagan en bolívares: Bs es la columna principal (tasa BCV de la fecha
+         de pago, congelada en el recibo) y la moneda de la compañía es la
+         referencia contable. -->
+    <template id="report_utilidades_receipt">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="u" t-value="util[o.id]"/>
+                <t t-set="p" t-value="u['payment']"/>
+                <t t-set="rate" t-value="p['rate']"/>
+                <t t-set="cur" t-value="o.currency_id.name"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h4 class="text-center">Recibo de Pago de Utilidades — Ejercicio <t t-esc="u['year']"/></h4>
+                        <p class="text-center"><small>Arts. 106, 131 y 132 LOTTT</small></p>
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <strong><span t-field="o.company_id.name"/></strong><br/>
+                                RIF: <span t-field="o.company_id.vat"/>
+                            </div>
+                            <div class="col-6">
+                                <strong><span t-field="o.employee_id.name"/></strong><br/>
+                                C.I.: <span t-field="o.employee_id.identification_id"/><br/>
+                                Cargo: <span t-field="o.employee_id.job_title"/><br/>
+                                Ingreso: <t t-esc="u['start'] or ''"/>
+                            </div>
+                        </div>
+                        <p class="mt-2">
+                            Fecha de pago: <t t-esc="p['date']"/> ·
+                            Tasa BCV: <strong><t t-esc="'{:,.4f}'.format(rate)"/> Bs/<t t-esc="cur"/></strong>
+                        </p>
+
+                        <h6 class="mt-3">Salario normal del ejercicio (base del cálculo)</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Mes</th>
+                                    <th class="text-end">Salario normal <t t-esc="cur"/></th>
+                                    <th class="text-end">Salario normal Bs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="u['month_rows']" t-as="m">
+                                    <td><t t-esc="m['month'].strftime('%m/%Y')"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(m['normal'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(m['normal_bs'])"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm table-borderless w-75">
+                            <tr>
+                                <td>Promedio mensual (<t t-esc="u['months_count']"/> meses)</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(u['average'])"/> <t t-esc="cur"/></td>
+                            </tr>
+                            <tr>
+                                <td>Salario diario promedio (÷ 30)</td>
+                                <td class="text-end"><t t-esc="'{:,.4f}'.format(u['daily'])"/> <t t-esc="cur"/></td>
+                            </tr>
+                            <tr>
+                                <td>Días de utilidades pagados<t t-if="p['by_amount']"> (equivalentes)</t></td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(p['days'])"/></td>
+                            </tr>
+                            <tr t-if="u['payments']">
+                                <td>Pagado antes en el ejercicio (anticipos)</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(x['gross'] for x in u['payments'] if x['slip'] != o))"/> <t t-esc="cur"/></td>
+                            </tr>
+                            <tr>
+                                <td>Meses completos en el ejercicio · días que corresponden</td>
+                                <td class="text-end"><t t-esc="u['months_worked']"/> · <t t-esc="'{:,.2f}'.format(u['suggested_days'])"/> de <t t-esc="u['company_days']"/></td>
+                            </tr>
+                        </table>
+                        <p t-if="u['from_contract']" class="text-muted"><small>
+                            Sin recibos regulares en el ejercicio: el promedio es el sueldo del contrato.
+                        </small></p>
+
+                        <table class="table table-sm mt-3">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th class="text-end">Bs</th>
+                                    <th class="text-end"><t t-esc="cur"/> (ref.)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.total and l.category_id.code in ('BASIC', 'ALW', 'DED'))" t-as="line">
+                                    <tr>
+                                        <td>
+                                            <span t-field="line.name"/>
+                                            <small t-if="line.code == 'VE_UTIL' and not p['by_amount']" class="text-muted">
+                                                (<t t-esc="'{:,.2f}'.format(p['days'])"/> días × <t t-esc="'{:,.4f}'.format(p['daily'])"/>)
+                                            </small>
+                                            <small t-if="line.code == 'VE_UTIL' and p['by_amount']" class="text-muted">
+                                                (ajuste por reparto del 15 % de los beneficios, art. 131 LOTTT, neto de anticipos; equivale a <t t-esc="'{:,.2f}'.format(p['days'])"/> días)
+                                            </small>
+                                        </td>
+                                        <td class="text-end"><t t-esc="'{:,.2f}'.format(line.total * rate)"/></td>
+                                        <td class="text-end"><t t-esc="'{:,.2f}'.format(line.total)"/></td>
+                                    </tr>
+                                </t>
+                                <tr class="fw-bold border-top border-dark">
+                                    <td>Neto a pagar</td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['net_bs'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['net'])"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <p class="mt-4">
+                            Recibí conforme de <strong><span t-field="o.company_id.name"/></strong> la cantidad de
+                            <strong>Bs <t t-esc="'{:,.2f}'.format(p['net_bs'])"/></strong> por concepto de
+                            participación en los beneficios (utilidades) del ejercicio <t t-esc="u['year']"/>,
+                            según el cálculo detallado en este recibo.
+                        </p>
+                        <div class="row mt-5">
+                            <div class="col-5 text-center">
+                                <hr class="mb-0"/>
+                                <small>Por la entidad de trabajo</small>
+                            </div>
+                            <div class="col-5 offset-2 text-center">
+                                <hr class="mb-0"/>
+                                <small><span t-field="o.employee_id.name"/><br/>
+                                C.I. <span t-field="o.employee_id.identification_id"/> · Fecha: ____/____/______</small>
+                                <div class="border mt-2 mx-auto" style="width: 25mm; height: 30mm;"/>
+                                <small>Huella</small>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ Estado de cuenta de utilidades (trabajador) ============ -->
+    <record id="action_report_utilidades_statement" model="ir.actions.report">
+        <field name="name">Estado de Cuenta de Utilidades</field>
+        <field name="model">hr.employee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">l10n_ve_bw_payroll.report_utilidades_statement</field>
+        <field name="report_file">l10n_ve_bw_payroll.report_utilidades_statement</field>
+        <field name="print_report_name">'Utilidades - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('hr_payroll.group_hr_payroll_user'))]"/>
+    </record>
+
+    <template id="report_utilidades_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="u" t-value="util[o.id]"/>
+                <t t-set="cur" t-value="o.company_id.currency_id.name"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h4 class="text-center">Estado de Cuenta de Utilidades — Ejercicio <t t-esc="year"/></h4>
+                        <p class="mt-2">
+                            <strong><span t-field="o.name"/></strong> — C.I. <span t-field="o.identification_id"/><br/>
+                            Ingreso: <t t-esc="u['start'] or ''"/> ·
+                            Meses completos en el ejercicio: <t t-esc="u['months_worked']"/>
+                        </p>
+                        <h6>Provisión devengada en cada recibo</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th class="text-end">Salario normal</th>
+                                    <th class="text-end">Provisión</th>
+                                    <th class="text-end">Tasa BCV</th>
+                                    <th class="text-end">Provisión Bs</th>
+                                    <th class="text-end">Acumulado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="u['slip_rows']" t-as="r">
+                                    <td><t t-esc="r['date_from'].strftime('%d/%m')"/> – <t t-esc="r['date_to'].strftime('%d/%m/%Y')"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['normal'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['provision'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.4f}'.format(r['rate'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['provision_bs'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['cumulative'])"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td>Total provisionado</td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(u['normal_total'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(u['provision'])"/></td>
+                                    <td/>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(u['provision_bs'])"/></td>
+                                    <td/>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <h6 class="mt-3">Cálculo del ejercicio (art. 131 LOTTT)</h6>
+                        <table class="table table-sm table-borderless w-75">
+                            <tr><td>Promedio mensual del salario normal (<t t-esc="u['months_count']"/> meses)</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(u['average'])"/> <t t-esc="cur"/></td></tr>
+                            <tr><td>Salario diario promedio</td>
+                                <td class="text-end"><t t-esc="'{:,.4f}'.format(u['daily'])"/> <t t-esc="cur"/></td></tr>
+                            <tr><td>Días que corresponden (<t t-esc="u['company_days']"/> × <t t-esc="u['months_worked']"/> / 12)</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(u['suggested_days'])"/></td></tr>
+                            <tr class="fw-bold"><td>Utilidades estimadas</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(u['estimate'])"/> <t t-esc="cur"/></td></tr>
+                        </table>
+
+                        <h6 class="mt-3">Pagos</h6>
+                        <table class="table table-sm" t-if="u['payments']">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th class="text-end">Días</th>
+                                    <th class="text-end">Bruto</th>
+                                    <th class="text-end">Deducciones</th>
+                                    <th class="text-end">Neto</th>
+                                    <th class="text-end">Neto Bs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="u['payments']" t-as="p">
+                                    <td><t t-esc="p['date']"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['days'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['gross'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['inces'] + p['islr'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['net'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(p['net_bs'])"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-else="" class="text-muted">Sin pago de utilidades registrado en el ejercicio.</p>
+
+                        <table class="table table-sm w-75 mt-2">
+                            <tr><td>Provisionado</td><td class="text-end"><t t-esc="'{:,.2f}'.format(u['provision'])"/></td></tr>
+                            <tr><td>Pagado (bruto)</td><td class="text-end"><t t-esc="'{:,.2f}'.format(u['paid'])"/></td></tr>
+                            <tr class="fw-bold"><td>Diferencia (a reclasificar al cierre)</td>
+                                <td class="text-end"><t t-esc="'{:,.2f}'.format(u['difference'])"/></td></tr>
+                        </table>
+                        <p><small>Montos en <t t-esc="cur"/>; Bs a la tasa BCV congelada en cada recibo.</small></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ================= Resumen general del ejercicio ================= -->
+    <record id="action_report_utilidades_summary" model="ir.actions.report">
+        <field name="name">Resumen de Utilidades</field>
+        <field name="model">l10n.ve.utilidades.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">l10n_ve_bw_payroll.report_utilidades_summary</field>
+        <field name="report_file">l10n_ve_bw_payroll.report_utilidades_summary</field>
+        <field name="print_report_name">'Resumen de Utilidades %s' % (object.year)</field>
+    </record>
+
+    <template id="report_utilidades_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="rows" t-value="o._rows()"/>
+                <t t-set="cur" t-value="o.company_id.currency_id.name"/>
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 9pt;">
+                        <h4 class="text-center">Resumen de Utilidades — Ejercicio <t t-esc="o.year"/></h4>
+                        <p class="text-center"><span t-field="o.company_id.name"/> · Montos en <t t-esc="cur"/></p>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Trabajador</th>
+                                    <th class="text-end">Meses</th>
+                                    <th class="text-end">Promedio mensual</th>
+                                    <th class="text-end">Diario</th>
+                                    <th class="text-end">Días</th>
+                                    <th class="text-end">Estimado</th>
+                                    <th class="text-end">Provisionado</th>
+                                    <th class="text-end">Pagado</th>
+                                    <th class="text-end">Neto Bs</th>
+                                    <th class="text-end">Prov. − pagado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="rows" t-as="r">
+                                    <td><t t-esc="r['employee'].name"/></td>
+                                    <td class="text-end"><t t-esc="r['months_worked']"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['average'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.4f}'.format(r['daily'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['suggested_days'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['estimate'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['provision'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['paid'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['paid_net_bs'])"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(r['difference'])"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td>Total (<t t-esc="len(rows)"/>)</td>
+                                    <td/><td/><td/><td/>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(r['estimate'] for r in rows))"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(r['provision'] for r in rows))"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(r['paid'] for r in rows))"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(r['paid_net_bs'] for r in rows))"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(sum(r['difference'] for r in rows))"/></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        <p><small>
+                            Días = días de utilidades de la compañía × meses completos del ejercicio / 12
+                            (cargar en la entrada «Días de Utilidades» del recibo de utilidades).
+                            Estimado = salario diario promedio × días. La diferencia entre lo
+                            provisionado y lo pagado se reclasifica al cierre del ejercicio.
+                        </small></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

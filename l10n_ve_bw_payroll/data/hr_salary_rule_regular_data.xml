@@ -122,6 +122,89 @@
         <field name="l10n_ve_in_pension_base" eval="True"/>
     </record>
 
+    <!-- Beneficios sociales del art. 105 LOTTT (cargados como Ajuste
+         salarial): mismo tratamiento que VE_BONO_NS. No cotizan IVSS/RPE/
+         FAOV ni integran el salario normal, INCES, prestaciones, vacaciones
+         ni utilidades; gravan ISLR (dirección conservadora: la SCS 523 es
+         doctrina laboral, no tributaria) e integran la base CEPP cuando la
+         compañía incluye lo no salarial. La no remuneratividad exige
+         finalidad documentada (política o cláusula, soportes): sin ella
+         rige la presunción salarial del art. 104. -->
+    <record id="rule_ve_reg_transp_ns" model="hr.salary.rule">
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="name">Ayuda de Transporte (art. 105 LOTTT)</field>
+        <field name="code">VE_TRANSP_NS</field>
+        <field name="sequence">16</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = 'VE_TRANSP_NS' in inputs</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = inputs['VE_TRANSP_NS'].amount</field>
+        <field name="l10n_ve_in_islr_base" eval="True"/>
+        <field name="l10n_ve_in_pension_base" eval="True"/>
+        <field name="note">Beneficio social no remunerativo (art. 105 LOTTT): traslado hacia y desde el trabajo o por motivos del servicio.</field>
+    </record>
+
+    <record id="rule_ve_reg_utiles_ns" model="hr.salary.rule">
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="name">Útiles Escolares (art. 105 LOTTT)</field>
+        <field name="code">VE_UTILES_NS</field>
+        <field name="sequence">17</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = 'VE_UTILES_NS' in inputs</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = inputs['VE_UTILES_NS'].amount</field>
+        <field name="l10n_ve_in_islr_base" eval="True"/>
+        <field name="l10n_ve_in_pension_base" eval="True"/>
+        <field name="note">Beneficio social no remunerativo (art. 105 LOTTT): útiles escolares de hijos o cargas en edad escolar.</field>
+    </record>
+
+    <record id="rule_ve_reg_juguetes_ns" model="hr.salary.rule">
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="name">Juguetes (art. 105 LOTTT)</field>
+        <field name="code">VE_JUGUETES_NS</field>
+        <field name="sequence">18</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = 'VE_JUGUETES_NS' in inputs</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = inputs['VE_JUGUETES_NS'].amount</field>
+        <field name="l10n_ve_in_islr_base" eval="True"/>
+        <field name="l10n_ve_in_pension_base" eval="True"/>
+        <field name="note">Beneficio social no remunerativo (art. 105 LOTTT): juguetes de hijos o cargas en edad infantil.</field>
+    </record>
+
+    <record id="rule_ve_reg_ropa_ns" model="hr.salary.rule">
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="name">Ropa de Trabajo (art. 105 LOTTT)</field>
+        <field name="code">VE_ROPA_NS</field>
+        <field name="sequence">19</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = 'VE_ROPA_NS' in inputs</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = inputs['VE_ROPA_NS'].amount</field>
+        <field name="l10n_ve_in_islr_base" eval="True"/>
+        <field name="l10n_ve_in_pension_base" eval="True"/>
+        <field name="note">Beneficio social no remunerativo (art. 105 LOTTT): ropa de trabajo o uniformes exigidos por el cargo o por seguridad e higiene.</field>
+    </record>
+
+    <record id="rule_ve_reg_beca_ns" model="hr.salary.rule">
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="name">Becas y Capacitación (art. 105 LOTTT)</field>
+        <field name="code">VE_BECA_NS</field>
+        <field name="sequence">20</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = 'VE_BECA_NS' in inputs</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = inputs['VE_BECA_NS'].amount</field>
+        <field name="l10n_ve_in_islr_base" eval="True"/>
+        <field name="l10n_ve_in_pension_base" eval="True"/>
+        <field name="note">Beneficio social no remunerativo (art. 105 LOTTT): becas o cursos de capacitación, formación o especialización.</field>
+    </record>
+
     <!-- Cesta ticket: categoría propia, fuera del GROSS y del NET, con
          contabilidad independiente (610201 / 210502). Base CEPP. -->
     <record id="rule_ve_reg_cesta" model="hr.salary.rule">
@@ -239,10 +322,10 @@
         <field name="code">VE_ANTICIPO</field>
         <field name="sequence">115</field>
         <field name="condition_select">python</field>
-        <field name="condition_python">result = 'ANTICIPO' in inputs</field>
+        <field name="condition_python">result = 'VE_ANTICIPO' in inputs</field>
         <field name="amount_select">code</field>
-        <field name="amount_python_compute">result = -inputs['ANTICIPO'].amount
-result_name = inputs['ANTICIPO'].name</field>
+        <field name="amount_python_compute">result = -inputs['VE_ANTICIPO'].amount
+result_name = inputs['VE_ANTICIPO'].name</field>
     </record>
 
     <record id="rule_ve_reg_net" model="hr.salary.rule">
@@ -326,5 +409,26 @@ result_name = inputs['ANTICIPO'].name</field>
         <field name="condition_select">none</field>
         <field name="amount_select">code</field>
         <field name="amount_python_compute">result = payslip._ve_cepp_employer(result_rules)</field>
+    </record>
+
+    <!-- Devengo de utilidades en el recibo (opción de compañía): la línea
+         muestra la base (salario normal del recibo) y la tasa días/360.
+         No es un pago: categoría COMP, fuera del neto, y SIN flags
+         l10n_ve_* para no entrar a ninguna base de cotización. -->
+    <record id="rule_ve_reg_prov_util" model="hr.salary.rule">
+        <field name="appears_on_employee_cost_dashboard" eval="True"/>
+        <field name="struct_id" ref="structure_ve_regular"/>
+        <field name="category_id" ref="hr_payroll.COMP"/>
+        <field name="name">Provisión de Utilidades</field>
+        <field name="code">VE_PROV_UTIL</field>
+        <!-- Contacto del trabajador en la línea: el saldo de 210601 se
+             lleva por trabajador (finiquito, reparto). -->
+        <field name="employee_move_line" eval="True"/>
+        <field name="sequence">215</field>
+        <field name="condition_select">python</field>
+        <field name="condition_python">result = payslip.company_id.l10n_ve_util_accrual_payslip</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = payslip._ve_base('normal', result_rules)
+result_rate = payslip._ve_util_accrual_rate()</field>
     </record>
 </odoo>

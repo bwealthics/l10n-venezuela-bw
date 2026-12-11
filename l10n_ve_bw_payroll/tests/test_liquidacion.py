@@ -195,6 +195,46 @@ class TestLiquidacionVe(PayslipVeCommon):
         adjust = move.line_ids.filtered(lambda l: l.name == "Adjustment Entry")
         self.assertTrue(all(abs(l.balance) <= 0.05 for l in adjust))
 
+    def test_utilidades_con_provision_en_recibo(self):
+        # Provisión en cada recibo: base = promedio de los recibos (500),
+        # egreso 2026-08-31 → 7 meses completos → 30 × 7/12 × 16,6667 =
+        # 291,67. Provisionado en jul + ago: 83,34 → ajuste 208,33 a gasto.
+        self.company.l10n_ve_util_accrual_payslip = True
+        slips = self._make_payslip() | self._make_payslip(
+            date_from="2026-08-01", date_to="2026-08-31")
+        slips.action_payslip_done()
+        wiz = self._wizard("2026-08-31")
+        self.assertAlmostEqual(wiz.util_frac, 291.67, delta=0.01)
+        self.assertAlmostEqual(wiz.util_prov_adjust, 208.33, delta=0.02)
+        slip = self.env["hr.payslip"].browse(
+            wiz.action_create_payslip()["res_id"])
+        self.assertAlmostEqual(self._line(slip, "VE_LIQ_UTIL"), 291.67, delta=0.01)
+        net_before = self._line(slip, "NET")
+        self.assertAlmostEqual(
+            self._line(slip, "VE_LIQ_UTIL_AJ"), 208.33, delta=0.02)
+        slip.action_payslip_done()
+        self.assertAlmostEqual(self._line(slip, "NET"), net_before, places=2)
+        partner = self.employee.work_contact_id
+        balance = sum(self.env["account.move.line"].search([
+            ("account_id.code", "=", "210601"),
+            ("partner_id", "=", partner.id),
+            ("parent_state", "in", ("draft", "posted"))]).mapped("balance"))
+        self.assertAlmostEqual(balance, 0.0, delta=0.02)
+        adjust = slip.move_id.line_ids.filtered(
+            lambda l: l.name == "Adjustment Entry")
+        self.assertTrue(all(abs(l.balance) <= 0.05 for l in adjust))
+
+    def test_utilidades_finiquito_descuenta_anticipo(self):
+        self.company.l10n_ve_util_accrual_payslip = True
+        self._make_payslip().action_payslip_done()
+        advance = self._make_payslip(
+            struct=self.struct_util, date_from="2026-08-01",
+            date_to="2026-08-15", inputs={"util_d": 5})
+        advance.action_payslip_done()
+        wiz = self._wizard("2026-08-31")
+        # 30 × 7/12 × 16,6667 = 291,67 − 83,33 pagados = 208,33
+        self.assertAlmostEqual(wiz.util_frac, 208.33, delta=0.02)
+
     def test_double_run_guard(self):
         self.Ledger.create({
             "employee_id": self.employee.id, "date": "2026-07-31",

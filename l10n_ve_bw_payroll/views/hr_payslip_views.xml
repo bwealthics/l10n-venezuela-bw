@@ -12,6 +12,10 @@
                        readonly="state != 'draft'"
                        groups="hr_payroll.group_hr_payroll_user"/>
                 <field name="l10n_ve_total_ves"/>
+                <field name="l10n_ve_struct_code" invisible="1"/>
+                <field name="l10n_ve_util_year"
+                       invisible="l10n_ve_struct_code != 'VEUTIL'"
+                       readonly="state != 'draft'"/>
             </xpath>
         </field>
     </record>

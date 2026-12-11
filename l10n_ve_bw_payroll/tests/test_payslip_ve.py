@@ -94,6 +94,25 @@ class TestPayslipVe(PayslipVeCommon):
         self.assertEqual(rule.account_debit.code, "210501")
         self.assertFalse(rule.account_credit)
 
+    def test_anticipo_ajuste_salarial_se_cierra_al_pagar(self):
+        # Input y regla comparten código: el core registra el pago del ajuste
+        # buscando la línea con el código del input.
+        attachment = self.env["hr.salary.attachment"].create({
+            "employee_ids": [(6, 0, self.employee.ids)],
+            "other_input_type_id": self.env.ref(
+                "l10n_ve_bw_payroll.input_type_anticipo").id,
+            "monthly_amount": 55.0,
+            "date_start": "2026-07-01",
+            "duration_type": "one",
+        })
+        slip = self._make_payslip()
+        self.assertAlmostEqual(
+            self._line(slip, "VE_ANTICIPO"), -55.0, places=2)
+        slip.action_payslip_done()
+        slip.write({"state": "paid"})
+        self.assertAlmostEqual(attachment.paid_amount, 55.0, places=2)
+        self.assertEqual(attachment.state, "close")
+
     def test_bono_no_salarial(self):
         # No cotiza (FAOV intacto) pero SÍ grava ISLR y CEPP
         slip = self._make_payslip(inputs={"bono_ns": 100})
@@ -352,6 +371,49 @@ class TestPayslipVe(PayslipVeCommon):
             lambda l: l.account_id.code == code).mapped("credit"))
         self.assertAlmostEqual(credit("210501"), net, delta=0.02)
         self.assertEqual(credit("210502"), 0.0)
+        adjust = move.line_ids.filtered(lambda l: l.name == "Adjustment Entry")
+        self.assertTrue(all(abs(l.balance) <= 0.05 for l in adjust))
+
+    def test_provision_utilidades_apagada_por_defecto(self):
+        slip = self._make_payslip()
+        self.assertFalse(slip.line_ids.filtered(
+            lambda l: l.code == "VE_PROV_UTIL"))
+
+    def test_provision_utilidades_en_el_recibo(self):
+        # 30 d / 360 = 8,3333 % del salario NORMAL: sueldo 500 + comisiones
+        # 100 = 600 → 50,00. Las horas extra (no normales) y la cesta no
+        # entran a la base.
+        off = self._make_payslip()
+        self.company.l10n_ve_util_accrual_payslip = True
+        on = self._make_payslip()
+        self.assertAlmostEqual(
+            self._line(on, "VE_PROV_UTIL"), 41.67, delta=0.01)
+        # No es pago ni base de cotización: neto y CEPP no cambian.
+        for code in ("NET", "GROSS", "VE_CEPP_PAT", "VE_FAOV_PAT"):
+            self.assertAlmostEqual(
+                self._line(on, code), self._line(off, code), places=2)
+        slip = self._make_payslip(inputs={"comis": 100.0, "hed_h": 5})
+        line = slip.line_ids.filtered(lambda l: l.code == "VE_PROV_UTIL")
+        self.assertAlmostEqual(line.amount, 600.0, places=2)
+        self.assertAlmostEqual(line.rate, 8.3333, places=4)
+        self.assertAlmostEqual(line.total, 50.0, delta=0.01)
+
+    def test_provision_utilidades_asiento(self):
+        self.company.l10n_ve_util_accrual_payslip = True
+        slip = self._make_payslip()
+        slip.action_payslip_done()
+        move = slip.move_id
+
+        def side(code):
+            lines = move.line_ids.filtered(lambda l: l.account_id.code == code)
+            return sum(lines.mapped("debit")), sum(lines.mapped("credit"))
+
+        self.assertAlmostEqual(side("610403")[0], 41.67, delta=0.01)
+        self.assertEqual(side("610403")[1], 0.0)
+        self.assertAlmostEqual(side("210601")[1], 41.67, delta=0.01)
+        self.assertEqual(side("210601")[0], 0.0)
+        self.assertAlmostEqual(
+            side("210501")[1], self._line(slip, "NET"), delta=0.02)
         adjust = move.line_ids.filtered(lambda l: l.name == "Adjustment Entry")
         self.assertTrue(all(abs(l.balance) <= 0.05 for l in adjust))
 

@@ -230,6 +230,8 @@ competidores.
 | ISLR | LISLR — formulario **AR-I** | % declarado por el trabajador |
 | Contribución Especial de Pensiones | Ley de Protección de las Pensiones | 9 %, piso IMI en USD |
 | Cesta ticket | Ley de Alimentación | No salarial, fuera del neto, **sí** base de la CEPP |
+| Beneficios sociales no remunerativos (transporte, útiles escolares, juguetes, ropa de trabajo, becas y capacitación) | **LOTTT art. 105**; SCS/TSJ N° 523 del 13-11-2025 | `payroll` ≥ 19.0.6.0.0: Ajustes salariales `VE_TRANSP_NS`, `VE_UTILES_NS`, `VE_JUGUETES_NS`, `VE_ROPA_NS`, `VE_BECA_NS`; fuera de las bases de cotización, salario normal, prestaciones, vacaciones y utilidades; **gravan ISLR** (dirección conservadora) |
+| Sueldo pactado en Bs con compañía en USD | **LOTTT art. 123** (salario en moneda de curso legal); Ley del BCV art. 128 | `payroll` ≥ 19.0.6.0.0: `hr.version.l10n_ve_wage_currency` / `l10n_ve_wage_ves`, convertido a la tasa BCV de la fecha de pago del recibo |
 
 **Decisión de diseño central**: ninguna tasa ni monto legal está en el código.
 Todos son `hr.rule.parameter` **versionados por fecha de vigencia**. En un país

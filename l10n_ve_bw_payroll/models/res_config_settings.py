@@ -24,5 +24,7 @@ class ResConfigSettings(models.TransientModel):
         related="company_id.l10n_ve_cesta_in_net", readonly=False)
     l10n_ve_utilidades_days = fields.Integer(
         related="company_id.l10n_ve_utilidades_days", readonly=False)
+    l10n_ve_util_accrual_payslip = fields.Boolean(
+        related="company_id.l10n_ve_util_accrual_payslip", readonly=False)
     l10n_ve_prestaciones_mode = fields.Selection(
         related="company_id.l10n_ve_prestaciones_mode", readonly=False)

@@ -124,7 +124,7 @@ class L10nVePayrollProvision(models.Model):
             raise UserError(_(
                 "Frecuencia de pago '%s' no soportada por la nómina VE "
                 "(empleado %s).", sched, employee.name))
-        return (version.wage or 0.0) / PERIOD_RATIOS[sched]
+        return version._l10n_ve_wage(date=date_to) / PERIOD_RATIOS[sched]
 
     @api.model
     def _ve_minimum_wage_monthly(self, company, date):
@@ -240,6 +240,11 @@ class L10nVePayrollProvision(models.Model):
                 integral_daily = rec._employee_integral_daily(emp, rec.date_to)
                 start = rec._employee_start_date(emp)
                 for concept, days in MONTHLY_DAYS.items():
+                    # Utilidades devengadas en cada recibo (VE_PROV_UTIL):
+                    # repetirlas aquí duplicaría 610403 / 210601.
+                    if (concept == "utilidades"
+                            and rec.company_id.l10n_ve_util_accrual_payslip):
+                        continue
                     vals_list.append({
                         "provision_id": rec.id, "employee_id": emp.id,
                         "concept": concept, "days": days,

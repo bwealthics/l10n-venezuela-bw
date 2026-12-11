@@ -39,6 +39,9 @@
                         <p class="mt-2">
                             Fecha de pago: <span t-field="o.l10n_ve_payment_date"/> ·
                             Tasa BCV: <strong><t t-esc="'{:,.4f}'.format(o.l10n_ve_bcv_rate or 0)"/> Bs/<t t-esc="o.currency_id.name"/></strong>
+                            <t t-if="o.version_id.l10n_ve_wage_currency == 'ves'">
+                                · Sueldo pactado en Bs: <strong><t t-esc="'{:,.2f}'.format(o.version_id.l10n_ve_wage_ves)"/> Bs</strong> por período
+                            </t>
                         </p>
                         <table class="table table-sm">
                             <thead>
@@ -60,7 +63,7 @@
                             <t t-set="to_receive" t-value="net if cesta_in_net else net + sum(cesta_lines.mapped('total'))"/>
                             <!-- Cesta dentro del neto: el NET va al final, después de la cesta. -->
                             <tbody>
-                                <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.total and l.category_id.code != 'CESTA' and not (cesta_in_net and l.code == 'NET'))" t-as="line">
+                                <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.total and l.category_id.code not in ('CESTA', 'COMP') and not (cesta_in_net and l.code == 'NET'))" t-as="line">
                                     <tr t-att-class="'fw-bold' if line.code in ('GROSS', 'NET') else ''">
                                         <td><span t-field="line.name"/></td>
                                         <td class="text-end"><t t-esc="'{:,.2f}'.format(line.total)"/></td>
@@ -85,6 +88,29 @@
                                         <td class="text-end"><t t-esc="'{:,.2f}'.format(to_receive * rate)"/></td>
                                     </tr>
                                 </t>
+                            </tbody>
+                        </table>
+                        <!-- Provisiones del patrono visibles en el recibo
+                             (p. ej. utilidades): informativas, no son pago. -->
+                        <t t-set="comp_lines" t-value="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.total and l.category_id.code == 'COMP')"/>
+                        <table t-if="comp_lines" class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Provisiones a su favor (informativo, no forma parte del pago)</th>
+                                    <th class="text-end">Base</th>
+                                    <th class="text-end">%</th>
+                                    <th class="text-end" t-esc="o.currency_id.name"/>
+                                    <th class="text-end">Bs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="comp_lines" t-as="line">
+                                    <td><span t-field="line.name"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(line.amount)"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.4f}'.format(line.rate)"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(line.total)"/></td>
+                                    <td class="text-end"><t t-esc="'{:,.2f}'.format(line.total * rate)"/></td>
+                                </tr>
                             </tbody>
                         </table>
                         <div class="row mt-5">

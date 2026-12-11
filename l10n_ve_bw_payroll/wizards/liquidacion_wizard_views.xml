@@ -21,6 +21,8 @@
                         <field name="vac_frac"/>
                         <field name="bvac_frac"/>
                         <field name="util_frac"/>
+                        <field name="util_prov_adjust"
+                               invisible="not util_prov_adjust"/>
                         <field name="compensacion"/>
                         <field name="total" class="fw-bold"/>
                     </group>
